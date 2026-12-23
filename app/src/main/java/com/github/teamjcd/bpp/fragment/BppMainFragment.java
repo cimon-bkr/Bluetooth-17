@@ -203,12 +203,12 @@ public class BppMainFragment extends PreferenceFragmentCompat
             Log.e(TAG, "Permission denied while changing Bluetooth device class", e);
             showMessage("The system denied permission to change the Bluetooth device class.");
             return false;
+        } catch (NumberFormatException e) {
+            Log.e(TAG, "Invalid device-class preference key", e);
+            return false;
         } catch (ReflectiveOperationException | RuntimeException e) {
             Log.e(TAG, "The ROM does not expose the privileged Bluetooth CoD setter", e);
             showMessage("This ROM does not expose the required Bluetooth device-class API.");
-            return false;
-        } catch (NumberFormatException e) {
-            Log.e(TAG, "Invalid device-class preference key", e);
             return false;
         }
     }
