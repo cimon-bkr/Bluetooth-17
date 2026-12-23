@@ -1,10 +1,10 @@
 <resources>
 
-    <string name="app_name" translatable="false">Bluetooth++</string>
+    <string name="app_name" translatable="false">Bluetooth++ 17</string>
 
-    <string name="error_device_class_empty">The Device Class field can\u2019t be empty.</string>
-    <string name="error_device_class_invalid">Invalid Device Class.</string>
-    <string name="error_name_empty">The Name field can\'t be empty.</string>
+    <string name="error_device_class_empty">Enter a device class value.</string>
+    <string name="error_device_class_invalid">Invalid device class.</string>
+    <string name="error_name_empty">Enter a name.</string>
     <string name="error_title" translatable="false" />
 
     <string name="menu_device_class_new">New Device Class</string>

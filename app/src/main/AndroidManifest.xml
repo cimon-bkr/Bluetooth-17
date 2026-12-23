@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    package="com.github.teamjcd.bpp">
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+
+    <!-- Android 12+ runtime permission for Bluetooth adapter access. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- Privileged CoD editing API; granted by the module's privapp allowlist. -->
     <uses-permission
         android:name="android.permission.BLUETOOTH_PRIVILEGED"
-        tools:ignore="ProtectedPermissions" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission
-        android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
     <application
@@ -30,7 +30,8 @@
         <activity
             android:name=".activity.BppMainActivity"
             android:configChanges="orientation|keyboardHidden|screenSize"
-            android:process=":bpp">
+            android:process=":bpp"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -40,7 +41,8 @@
         <activity
             android:name=".activity.BppDeviceClassEditorActivity"
             android:configChanges="orientation|keyboardHidden|screenSize"
-            android:process=":bpp" />
+            android:process=":bpp"
+            android:exported="false" />
 
     </application>
 

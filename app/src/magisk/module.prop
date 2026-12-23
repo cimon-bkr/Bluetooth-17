@@ -1,6 +1,6 @@
-id=@appId@
-name=@appName@
-version=@version@
-versionCode=@versionCode@
-author=TeamJCD
-description=Enables Extended Bluetooth Controls
+id=bluetoothplusplus17
+name=Bluetooth++ 17
+version=17.0.0
+versionCode=17000
+author=cimon-bkr
+description=Systemless privileged Bluetooth device-class editor for Android 9+; Magisk and KernelSU module

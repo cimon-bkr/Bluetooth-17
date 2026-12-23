@@ -1,36 +1,21 @@
 plugins {
     id 'com.android.application'
-    id 'com.github.breadmoirai.github-release' version '2.2.12'
-    id 'org.ajoberstar.grgit'
 }
 
-import org.ajoberstar.grgit.Grgit
-
-def appName = "BluetoothPlusPlus"
-
-ext {
-    grgit = Grgit.open(currentDir: projectDir)
-    projectVersionCode = grgit.log().size()
-    projectVersionName = "${project.version}"
-}
+def appVersionName = "17.0.0"
 
 android {
-    compileSdkVersion 30
+    namespace 'com.github.teamjcd.bpp'
+    compileSdk 37
 
     signingConfigs {
-        debug {
-            storeFile file("${project.rootDir}/bluetoothplusplus")
-            storePassword 'bluetoothplusplus'
-            keyPassword 'bluetoothplusplus'
-            keyAlias 'bpp'
-        }
         release {
-            storeFile file("${project.rootDir}/bluetoothplusplus")
+            // Retain the upstream signing identity so existing Bluetooth++ installs
+            // can be updated instead of requiring an uninstall.
+            storeFile rootProject.file("bluetoothplusplus")
             storePassword "bluetoothplusplus"
             keyAlias "bpp"
             keyPassword "bluetoothplusplus"
-
-            // Optional, specify signing versions used
             v1SigningEnabled true
             v2SigningEnabled true
         }
@@ -38,115 +23,70 @@ android {
 
     defaultConfig {
         applicationId "com.github.teamjcd.bpp"
-        minSdkVersion 27
-        //noinspection ExpiredTargetSdkVersion
-        targetSdkVersion 27
-        versionCode projectVersionCode
-        versionName projectVersionName
+        minSdk 27
 
+        // This app calls hidden BluetoothAdapter CoD APIs. Keep the legacy target
+        // level to preserve the platform's legacy hidden-API compatibility path;
+        // compile against the current SDK and request BLUETOOTH_CONNECT explicitly.
+        targetSdk 27
+
+        versionCode 17000
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.release
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
-    lintOptions {
+    lint {
         checkReleaseBuilds false
         disable 'MissingTranslation'
     }
-
-    applicationVariants.all { variant ->
-        variant.outputs.all {
-            outputFileName = "${appName}.apk"
-        }
-    }
 }
-
-githubRelease {
-    token getProperty('github.token')
-    owner "TeamJCD"
-    repo appName
-    tagName projectVersionName
-    releaseName "Bluetooth++ ${projectVersionName}"
-    releaseAssets "${project.buildDir}/distributions/${appName}-${android.defaultConfig.versionName}.zip"
-}
-
-tasks.findByName('githubRelease').dependsOn('packageMagiskModule')
 
 dependencies {
-    implementation 'androidx.annotation:annotation-experimental:1.1.0'
-    implementation 'androidx.appcompat:appcompat:1.3.1'
-    implementation "androidx.preference:preference:1.1.1"
+    // Current AndroidX UI and lifecycle libraries.
+    implementation 'androidx.annotation:annotation:1.11.0'
+    implementation 'androidx.activity:activity:1.13.1'
+    implementation 'androidx.core:core:1.20.0'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
+    implementation 'androidx.preference:preference:1.2.1'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
 
-    implementation 'com.google.android.material:material:1.4.0'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.1'
-    compileOnly fileTree(dir: 'libs', include: ['*.aar', '*.jar'], exclude: [])
+    // Material Components 1.14.0 supports minSdk 23+.
+    implementation 'com.google.android.material:material:1.14.0'
+
+    // Hidden Bluetooth CoD methods are resolved at runtime by BppBluetoothCoD.
     testImplementation 'junit:junit:4.13.2'
-    androidTestImplementation 'androidx.test.ext:junit:1.1.3'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.4.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
 }
 
-import org.apache.tools.ant.filters.ReplaceTokens
+tasks.register('packageBluetoothModule', Zip) {
+    dependsOn tasks.named('assembleRelease')
 
-task copyMagiskFiles(type: Copy) {
-    from file("src/magisk")
-    include "**/*"
-    include "*"
-    exclude "**/.keep"
-    into file("${project.buildDir}/outputs/magisk")
-    filter(ReplaceTokens, tokens: [
-            version    : "${android.defaultConfig.versionName}".toString(),
-            versionCode: "${android.defaultConfig.versionCode}".toString(),
-            appId      : "${appName}".toString(),
-            appName    : "${appName}".toString(),
-    ])
-}
+    archiveFileName.set("BluetoothPlusPlus17-v${appVersionName}-Magisk-KernelSU.zip")
+    destinationDirectory.set(layout.buildDirectory.dir("outputs/distributions"))
 
-copyMagiskFiles.dependsOn("assembleRelease")
-
-task copyApk(type: Copy) {
-    from file("${project.buildDir}/outputs/apk/release")
-    include "${appName}.apk"
-    into file("${project.buildDir}/outputs/magisk/system/priv-app/${appName}")
-}
-
-copyApk.dependsOn("copyMagiskFiles")
-
-task packageMagiskModule(type: Zip) {
-    from("${project.buildDir}/outputs/magisk") {
-        include "*"
-        include "**/*"
+    // A module ZIP is simply module.prop + the systemless overlay. This format
+    // is accepted by the Magisk and KernelSU managers; no recovery installer is
+    // included because KernelSU does not support recovery-mode installation.
+    from('src/magisk') {
+        exclude '**/.keep'
     }
-    archiveBaseName = "${appName}"
-    archiveVersion = "${android.defaultConfig.versionName}"
-}
 
-packageMagiskModule.dependsOn("copyApk")
-
-task pushMagiskZip(type: Exec) {
-    def pushCommand = [
-            'adb', 'push',
-            "${project.buildDir}/distributions/${appName}-${android.defaultConfig.versionName}.zip",
-            "/sdcard/Download/"
-    ]
-    commandLine pushCommand
-}
-
-pushMagiskZip.dependsOn("packageMagiskModule")
-
-task printVersion() {
-    doLast {
-        println("Version Name: $projectVersionName")
-        println("Version Code: $projectVersionCode")
+    from(layout.buildDirectory.file('outputs/apk/release/app-release.apk')) {
+        into 'system/priv-app/BluetoothPlusPlus'
+        rename { 'BluetoothPlusPlus.apk' }
     }
 }

@@ -66,14 +66,14 @@ public abstract class BppBaseEditorFragment<U extends BppBaseRepository<T>, T ex
             Uri uri = null;
             if (action.equals(getEditAction())) {
                 uri = intent.getParcelableExtra(URI_EXTRA);
-                if (!uri.isPathPrefixMatch(getUriPrefix())) {
+                if (!BppUtils.uriHasPathPrefix(uri, getUriPrefix())) {
                     Log.e(TAG, "Invalid edit request. Uri: " + uri);
                     activity.finish();
                     return;
                 }
             } else if (action.equals(getInsertAction())) {
                 Uri insertUri = intent.getParcelableExtra(URI_EXTRA);
-                if (!insertUri.isPathPrefixMatch(getUriPrefix())) {
+                if (!BppUtils.uriHasPathPrefix(insertUri, getUriPrefix())) {
                     Log.e(TAG, "Invalid insert request. Uri: " + insertUri);
                     activity.finish();
                     return;
