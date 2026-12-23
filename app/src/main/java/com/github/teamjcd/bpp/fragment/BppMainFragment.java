@@ -2,7 +2,6 @@ package com.github.teamjcd.bpp.fragment;
 
 import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothClass;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -32,6 +31,7 @@ import com.github.teamjcd.bpp.preference.BppDeviceClassPreference;
 import com.github.teamjcd.bpp.provider.BppDeviceClassColumns;
 import com.github.teamjcd.bpp.repository.BppDeviceClassRepository;
 import com.github.teamjcd.bpp.util.BppUtils;
+import com.github.teamjcd.bpp.util.BppBluetoothCoD;
 
 import java.util.List;
 
@@ -193,8 +193,8 @@ public class BppMainFragment extends PreferenceFragmentCompat
                 return false;
             }
 
-            boolean changed = mAdapter.setBluetoothClass(
-                    new BluetoothClass(newDeviceClass.getValue()));
+            boolean changed = BppBluetoothCoD.setDeviceClass(
+                    mAdapter, newDeviceClass.getValue());
             if (!changed) {
                 showMessage("The Bluetooth service did not accept the device-class change.");
             }
@@ -202,6 +202,10 @@ public class BppMainFragment extends PreferenceFragmentCompat
         } catch (SecurityException e) {
             Log.e(TAG, "Permission denied while changing Bluetooth device class", e);
             showMessage("The system denied permission to change the Bluetooth device class.");
+            return false;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.e(TAG, "The ROM does not expose the privileged Bluetooth CoD setter", e);
+            showMessage("This ROM does not expose the required Bluetooth device-class API.");
             return false;
         } catch (NumberFormatException e) {
             Log.e(TAG, "Invalid device-class preference key", e);
@@ -259,15 +263,17 @@ public class BppMainFragment extends PreferenceFragmentCompat
 
             BppDeviceClassColumns defaultClass = mDeviceClassRepository.getDefault();
             if (defaultClass == null) {
-                BluetoothClass bluetoothClass = mAdapter.getBluetoothClass();
-                int value = bluetoothClass != null
-                        ? bluetoothClass.getClassOfDevice()
+                Integer currentDeviceClass = BppBluetoothCoD.getDeviceClass(mAdapter);
+                int value = currentDeviceClass != null
+                        ? currentDeviceClass
                         : FALLBACK_DEFAULT_BLUETOOTH_DEVICE_CLASS;
 
                 mDeviceClassRepository.saveDefault(new BppDeviceClassColumns("Default", value));
             }
         } catch (SecurityException e) {
             Log.e(TAG, "Unable to read the current Bluetooth device class", e);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.e(TAG, "The ROM does not expose the privileged Bluetooth CoD getter", e);
         }
     }
 
@@ -285,16 +291,18 @@ public class BppMainFragment extends PreferenceFragmentCompat
         List<BppDeviceClassColumns> codDataList = mDeviceClassRepository.getAll();
 
         boolean adapterEnabled = false;
-        BluetoothClass bluetoothClass = null;
+        Integer currentDeviceClass = null;
 
         if (mAdapter != null && hasBluetoothConnectPermission()) {
             try {
                 adapterEnabled = mAdapter.isEnabled();
                 if (adapterEnabled) {
-                    bluetoothClass = mAdapter.getBluetoothClass();
+                    currentDeviceClass = BppBluetoothCoD.getDeviceClass(mAdapter);
                 }
             } catch (SecurityException e) {
                 Log.e(TAG, "Unable to read Bluetooth adapter state", e);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                Log.e(TAG, "The ROM does not expose the privileged Bluetooth CoD getter", e);
             }
         }
 
@@ -309,10 +317,10 @@ public class BppMainFragment extends PreferenceFragmentCompat
             pref.setIconSpaceReserved(false);
             pref.setSummary(BppUtils.formatDeviceClass(codData.getValue()));
 
-            if (bluetoothClass != null
-                    && codData.getValue() == bluetoothClass.getClassOfDevice()) {
+            if (currentDeviceClass != null
+                    && codData.getValue() == currentDeviceClass) {
                 pref.setChecked();
-            } else if (bluetoothClass == null
+            } else if (currentDeviceClass == null
                     && codData.getValue() == FALLBACK_DEFAULT_BLUETOOTH_DEVICE_CLASS) {
                 pref.setChecked();
             }
