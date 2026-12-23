@@ -24,7 +24,7 @@ The app uses the hidden Android framework methods BluetoothAdapter.getBluetoothC
 - Java: 17.
 - Current stable AndroidX / Material dependencies are declared in app/build.gradle.
 
-The app/libs/framework.jar file is used **only at compile time** to expose hidden Bluetooth framework signatures to javac. It is not bundled into the APK and does not replace the device's framework. The running phone supplies its own Android framework implementation.
+Hidden Bluetooth CoD methods are resolved at runtime by a small reflection bridge. This avoids compiling against a stale copy of Android framework classes. It does not add or replace framework classes inside the APK. The running phone supplies its own Android framework implementation. Access can still be denied by hidden-API enforcement or by the vendor Bluetooth service.
 
 ## Android permissions
 
