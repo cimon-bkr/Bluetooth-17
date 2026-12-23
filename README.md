@@ -42,7 +42,7 @@ The release ZIP contains a standard systemless module layout:
 
 - module.prop
 - system/priv-app/BluetoothPlusPlus/BluetoothPlusPlus.apk
-- system/etc/permissions/privapp-permissions-com.github.teamjcd.bpp.xml
+- system/etc/permissions/privapp-permissions-com.teamjcd.bpp.xml
 
 Install the ZIP from the Magisk app or KernelSU manager, then reboot. KernelSU requires a compatible metamodule to mount changes under /system; install and enable one supported by your KernelSU-Next build before installing this module. This module is not intended for custom-recovery installation.
 
